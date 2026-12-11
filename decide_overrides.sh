@@ -10,6 +10,7 @@ function decide_overrides () {
   case "$PKG" in
     'This is here to keep git diff clean if nothing needs any override.' ) ;;
 
+    tape ) echo 'glob=^15.0.3';; # github.com/tape-testing/tape/issues/620
 
   esac
 }
