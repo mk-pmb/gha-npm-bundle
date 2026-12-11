@@ -20,6 +20,18 @@ jobs:
       - uses: mk-pmb/github-ci-util-2405-pmb/act/install@experimental
       - run: ghciu ./ci-test.sh
 
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 'ci-test-results'
+          path: tmp.bundled/
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 'logs'
+          path: tmp.logs/
+
 
 
 ...

@@ -20,8 +20,12 @@ function citest_cli_main () {
   cat -- "$GITHUB_ENV" >tmp.ci-test.actual.txt
   echo >>tmp.ci-test.actual.txt
 
-  local FILES=()
-  readarray -t FILES < <(find tmp.bundled/ -type f | sort -V)
+  local VAL='tmp.bundled/'
+  local FILES=(
+    "$VAL"
+    -type f
+    )
+  readarray -t FILES < <(find "${FILES[@]}" | sort -V)
   sha1sum --binary -- "${FILES[@]}" | sed -re 's~^(\S+) \*[^/]+/(.*$)~\2\
     = \1~' >>tmp.ci-test.actual.txt
 
