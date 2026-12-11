@@ -5,6 +5,7 @@
 ---
 
 name: '📦️ Bundle'
+run-name: '📦️ Bundle for @${{ github.actor }}: ${{ inputs.todo }}'
 
 on:
   workflow_dispatch:
