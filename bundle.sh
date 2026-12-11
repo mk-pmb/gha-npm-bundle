@@ -57,14 +57,20 @@ function bundle_one_package () {
   local SUB="$PKG"
   [ -z "$ORG" ] || SUB="@$ORG/$SUB"
   echo D: "Gonna bundle $SUB@$VER:"
-
   VAL='`æ`[`@µ`](https://www.npmjs.com/package/æ?activeTab=versions)'
   VAL="${VAL//'æ'/$SUB}"
   VAL="${VAL//'µ'/$VER}"
   echo $'\n#### 📦️ Bundle: '"$VAL" >&7
-  npm install --save "$SUB@$VER"
-  ghciu -Q ghciu://util/nodejs/ci_audit.sh
-  git checkout HEAD package.json
+
+  local OVERALL_RV=0
+  ghciu npm install --save "$SUB@$VER" || OVERALL_RV=4
+  VDO_TEE_LOG=tmp.log.npm-ls-all.txt ghciu-vdo npm ls --all || OVERALL_RV=4
+  npm ls --all --json >tmp.log.npm-ls-all.json  || OVERALL_RV=4
+  ghciu . ci-log=tmp.log.npm-audit.log.txt \
+    . npm audit --dry-run --audit-level=low || OVERALL_RV=4
+  ghciu . ci-log=tmp.log.audit-ci.log.txt \
+    . ghciu://util/nodejs/ci_audit.sh || OVERALL_RV=4
+  git checkout HEAD -- package.json
 
   VER="$(jq --raw-output .version <"node_modules/$SUB/package.json")"
   case "$VER" in
@@ -74,6 +80,11 @@ function bundle_one_package () {
       return 4;;
   esac
 
+  local ARTIFACT_NAME="${SUB//'/'/.}@$VER"
+  echo "ARTIFACT_NAME=$ARTIFACT_NAME" >>"$GITHUB_ENV"
+  echo $'\n'"Artifact name will be \`$ARTIFACT_NAME\`">&7
+  echo >&7
+
   [ -z "$ORG" ] || mkdir --parents -- "$OUT_DIR/@$ORG"
   bundle_rm_trash node_modules/
   mv --no-target-directory -- {node_modules,"$OUT_DIR"}/"$SUB"
@@ -81,12 +92,15 @@ function bundle_one_package () {
   mv --target-directory="$OUT_DIR/$SUB" -- node_modules
   rmdir -- "$OUT_DIR/$SUB/node_modules" 2>/dev/null || true
 
+  local ORIG= DEST="tmp.logs/$ARTIFACT_NAME"
+  mkdir --parents -- "$DEST"
+  for ORIG in tmp.log.*; do
+    mv --no-target-directory -- "$ORIG" "$DEST/${ORIG#tmp.log.}"
+  done
+
   # ( echo ; ./dirtreemd.sh "$OUT_DIR" "$SUB" ) >&7
 
-  VAL="${SUB//'/'/.}@$VER"
-  echo "ARTIFACT_NAME=$VAL" >>"$GITHUB_ENV"
-  echo $'\n'"Artifact name will be \`$VAL\`">&7
-  echo >&7
+  return "$OVERALL_RV"
 }
 
 
