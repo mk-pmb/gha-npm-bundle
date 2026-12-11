@@ -6,6 +6,7 @@ function bundle_cli_main () {
   export LANG{,UAGE}=en_US.UTF-8  # make error messages search engine-friendly
   set -o errexit -o pipefail
   trap 'echo T: "Failed at $BASH_SOURCE line $LINENO: $BASH_COMMAND" >&2' ERR
+  local SELFPATH="$(readlink -m -- "$BASH_SOURCE"/..)"
   exec 7>>"${GITHUB_STEP_SUMMARY:-/tmp.stepsum.txt}"
 
   local TODO="$TODO"
@@ -61,6 +62,7 @@ function bundle_one_package () {
   VAL="${VAL//'æ'/$SUB}"
   VAL="${VAL//'µ'/$VER}"
   echo $'\n#### 📦️ Bundle: '"$VAL" >&7
+  bundle_configure_overrides
 
   local OVERALL_RV=0
   ghciu npm install --save "$SUB@$VER" || OVERALL_RV=4
@@ -128,6 +130,29 @@ function bundle_rm_trash () {
     esac
   done
   rmdir -- "$SUB" 2>/dev/null || true
+}
+
+
+function bundle_configure_overrides () {
+  local OVR=()
+  local VAL= # <- pre-define to preserve return value of real assignment
+  VAL="$( "$SELFPATH"/decide_overrides.sh "$SUB" )"
+  # Run grep in process substitution to ignore pipefail and errexit:
+  readarray -t OVR < <( echo "$VAL" | grep -oPe '\S+' | sort -Vu )
+  VAL="${OVR[*]}"
+  [ -z "$VAL" ] || VAL='`'"$VAL"'`'
+  VAL='Dependency version overrides required for `'"$SUB"'`: '"${VAL:-(none)}"
+  echo D: "$VAL"; echo D: "$VAL" >&7
+  set -- "${OVR[@]/#/overrides.}"
+  [ "$#" -ge 1 ] || return 0
+
+  set -- npm pkg set "$@"
+  echo D: "Gonna adjust:$(printf -- ' ‹%s›' "$@")"
+  "$@"
+
+  VAL="$(npm pkg get overrides | tr -s '\n ' ' ')"
+  VAL='The overrides field now says: `'"${VAL% }"'`'
+  echo D: "$VAL"; echo D: "$VAL" >&7
 }
 
 
