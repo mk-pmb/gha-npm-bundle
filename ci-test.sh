@@ -13,6 +13,7 @@ function citest_cli_main () {
   TODO+=' @types/ansicolors@0.0.29'
   TODO+=' ansible-bogus-linux-pwhash'
   TODO+=' is-string@1.0.7'
+  TODO+=' tape@5.11.0'
   TODO="${TODO# }"
   export TODO
   ./bundle.sh --env-todo
@@ -23,6 +24,7 @@ function citest_cli_main () {
   local VAL='tmp.bundled/'
   local FILES=(
     "$VAL"
+    -type d -path "$VAL"tape/node_modules -prune ,
     -type f
     )
   readarray -t FILES < <(find "${FILES[@]}" | sort -V)

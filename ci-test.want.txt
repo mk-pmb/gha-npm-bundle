@@ -2,6 +2,7 @@ ARTIFACT_NAME=@joint.core@4.1.3
 ARTIFACT_NAME=@types.ansicolors@0.0.29
 ARTIFACT_NAME=ansible-bogus-linux-pwhash@1.0.3
 ARTIFACT_NAME=is-string@1.0.7
+ARTIFACT_NAME=tape@5.11.0
 
 ansible-bogus-linux-pwhash/README.md
     = 521f400fcbae03b265b677552558f0967641de4b
@@ -91,6 +92,40 @@ is-string/package.json
     = dcc08da3b08e938e4a20206731516593851e1b84
 is-string/test/index.js
     = 76df89a0bc470b0b7c531d3eacc36a03d79d3be1
+tape/.editorconfig
+    = 7dd3e391e34340549e2e328e7fbd6432014b7122
+tape/CHANGELOG.md
+    = 7c724d30e0cb6fc08829dc1fa18a805a8807153b
+tape/LICENSE
+    = 6fe44ff6cf4fd9a9fba82fbbed41a011169c6dbe
+tape/bin/import-module.js
+    = f2d8052b6bb71a54e2d3abf0c819abae79807aa7
+tape/bin/import-or-require.js
+    = ebed020ca21259d399524c3869f2b4f2ddb3b886
+tape/bin/tape
+    = 5f22f36ed52a7ae09f6ee66eab51a11bbc263490
+tape/index.d.ts
+    = 22eadca804768c0543dcc8ee28b21ede86635520
+tape/index.js
+    = 99ed6b8709e8389de60488080cda486202cbec1b
+tape/lib/default_stream.d.ts
+    = 2f596994b5ef7036132df5c22f4b85bc26d95400
+tape/lib/default_stream.js
+    = dc1e8d778115ba826cbb93ab7c3b336edd3ef319
+tape/lib/results.d.ts
+    = a19663ea29d850464c70bc1d10596186aa744068
+tape/lib/results.js
+    = b722fad95221f6492984d28e6b62324ea472d908
+tape/lib/test.d.ts
+    = 97518adbf8ac9b9b3eff35c38606f0c4e5ae4b55
+tape/lib/test.js
+    = af1a6735311d6d3f6ee9f4cb01794e03c16ec504
+tape/package.json
+    = 6f518f574765bc077f1a0ce33e8dc7fddaca511b
+tape/readme.markdown
+    = 275ceb8b0a3be57b2a03d07f27b42b9b6d2d94c1
+tape/tsconfig.json
+    = 8bbf62efb6c90db97c2a53bed18b3167341bd574
 @joint/core/LICENSE
     = a786c484c43592e2013190892dfa9df009d8f489
 @joint/core/README.md
