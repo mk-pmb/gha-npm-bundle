@@ -84,12 +84,16 @@ function bundle_one_package () {
   # Use ghciu-vdo directly (without all the default ghciu CLI reporting)
   # for stuff that can be buried in the raw log.
   VDO_TEE_LOG=tmp.log.npm-ls-all.txt ghciu-vdo npm ls --all || OVERALL_RV=4
+
+  bundle_one_package__maybe_audit_fix || OVERALL_RV=4
+
   npm ls --all --json >tmp.log.npm-ls-all.json  || OVERALL_RV=4
-  ghciu . ci-log=tmp.log.npm-audit.log.txt \
+  ghciu . ci-log=tmp.log.npm-audit-verify.log.txt \
     . npm audit --dry-run --audit-level=low || OVERALL_RV=4
   ghciu . ci-log=tmp.log.audit-ci.log.txt \
     . ghciu://util/nodejs/ci_audit.sh || OVERALL_RV=4
-  git checkout HEAD -- package.json
+
+  bundle_one_package__cleanup_after_npm
 
   VER="$(jq --raw-output .version <"node_modules/$SUB/package.json")"
   case "$VER" in
@@ -106,12 +110,25 @@ function bundle_one_package () {
 
   [ -z "$ORG" ] || mkdir --parents -- "$OUT_DIR/@$ORG"
   bundle_rm_trash node_modules/
-  mv --no-target-directory -- {node_modules,"$OUT_DIR"}/"$SUB"
-  [ -z "$ORG" ] || rmdir -- "node_modules/@$ORG" 2>/dev/null || true
-  mv --target-directory="$OUT_DIR/$SUB" -- node_modules
-  rmdir -- "$OUT_DIR/$SUB/node_modules" 2>/dev/null || true
 
-  local ORIG= DEST="tmp.logs/$ARTIFACT_NAME"
+  # Move main package into OUT_DIR.
+  # If we had multiple variants, add a counter to the destination path.
+  KEY="$OUT_DIR/$SUB"
+  VAL=2 # suffix counter will only take effect starting with 2nd package.
+  local ORIG="node_modules/$SUB" DEST="$KEY"
+  while [ -d "$DEST" ]; do
+    printf -v DEST -- '%s#%04u' "$KEY" "$VAL"
+    (( VAL += 1 ))
+  done
+  mv --no-target-directory -- "$ORIG" "$DEST"
+
+  # Move dependencies into the main package.
+  [ -z "$ORG" ] || rmdir -- "node_modules/@$ORG" 2>/dev/null || true
+  mv --target-directory="$DEST" -- node_modules
+  rmdir -- "$DEST/node_modules" 2>/dev/null || true
+
+  # Now move the logs.
+  DEST="tmp.logs/$ARTIFACT_NAME"
   mkdir --parents -- "$DEST"
   for ORIG in tmp.log.*; do
     mv --no-target-directory -- "$ORIG" "$DEST/${ORIG#tmp.log.}"
@@ -120,6 +137,34 @@ function bundle_one_package () {
   # ( echo ; ./dirtreemd.sh "$OUT_DIR" "$SUB" ) >&7
 
   return "$OVERALL_RV"
+}
+
+
+function bundle_one_package__maybe_audit_fix () {
+  local PL='--package-lock'
+  local OPT="$PL=true" # without, audit fix will ignore whether lock exists!
+  case "$FLAGS" in
+    *' audit-force '* ) OPT+=' --force';;
+    *' audit-fix '* ) ;;
+    * ) return 0;;
+  esac
+
+  # Create lock to avoid "npm error fix cannot be used without a package-lock":
+  ghciu npm install $PL-only .
+
+  ghciu . ci-log=tmp.log.npm-audit-fix.log.txt . npm audit fix $OPT ||
+    true # At least we tried. Let the default guards do the complaining.
+}
+
+
+function bundle_one_package__cleanup_after_npm () {
+  # Clean up what npm may have changed, so the next bundle (if multiple
+  # in todo) will start at known-good state.
+
+  git checkout HEAD -- package.json || return 4$(
+    echo E: 'Failed to revert package.json!' >&2)
+  >>package-lock.json && rm -- package-lock.json || return 4$(
+    echo E: 'Failed to clean up our package-lock.json!' >&2)
 }
 
 
