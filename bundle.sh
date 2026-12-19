@@ -65,7 +65,12 @@ function bundle_one_package () {
   bundle_configure_overrides
 
   local OVERALL_RV=0
-  ghciu npm install --save "$SUB@$VER" || OVERALL_RV=4
+  # Use ghciu with ci-log= for stuff where errors shall be in step summary.
+  ghciu . ci-log=tmp.log.npm-install.log.txt \
+    . npm install --save "$SUB@$VER" || OVERALL_RV=4
+
+  # Use ghciu-vdo directly (without all the default ghciu CLI reporting)
+  # for stuff that can be buried in the raw log.
   VDO_TEE_LOG=tmp.log.npm-ls-all.txt ghciu-vdo npm ls --all || OVERALL_RV=4
   npm ls --all --json >tmp.log.npm-ls-all.json  || OVERALL_RV=4
   ghciu . ci-log=tmp.log.npm-audit.log.txt \
