@@ -24,13 +24,25 @@ function bundle_cli_main () {
 
 
 function bundle_one_package () {
+  [ "$#" == 1 ] || return 4$(
+    echo E: $FUNCNAME: 'Need exactly one argument: package_spec' >&2)
   local PKG="$1"
-  local VER=
+  [ -n "$PKG" ] || return 4$(echo E: $FUNCNAME: 'Empty package_spec' >&2)
+
+  local FLAGS="$PKG#" # Adding a trailing # ensures next line matches, and it
+  PKG="${PKG%%'#'*}"  # also will become the trailing space we need in FLAGS.
+  FLAGS="${FLAGS#*'#'}"
+  FLAGS=" ${FLAGS//'#'/ }" # Flags now guaranteed to have space on both sides.
+
+  [[ "$FLAGS" != *' skip '* ]] || return 0 # All done! Glad we could help.
+
   local ORG=
   case "$PKG" in
     @/* ) echo E: 'Empty org name in package name!' >&2; return 4;;
     @*/* ) ORG="${PKG%%/*}"; ORG="${ORG#@}"; PKG="${PKG#*/}";;
   esac
+
+  local VER=
   case "$PKG" in
     *@* ) VER="${PKG##*@}"; PKG="${PKG%@*}";;
   esac
