@@ -9,11 +9,17 @@ function citest_cli_main () {
   exec 7>>"${GITHUB_STEP_SUMMARY:-/tmp.stepsum.txt}"
 
   local TODO=
+
+  # Most fragile tests first (fail fast):
+  TODO+=' is-string@1.0.7#audit-force'  # fragile because audit-fix is flaky
+
+  # Last, the boringly reliable staples.
   TODO+=' @joint/core@4.1.3'
   TODO+=' @types/ansicolors@0.0.29'
   TODO+=' ansible-bogus-linux-pwhash'
   TODO+=' is-string@1.0.7'
   TODO+=' tape@5.11.0'
+
   TODO="${TODO# }"
   export TODO
   ./bundle.sh --env-todo
