@@ -47,7 +47,7 @@ function bundle_one_package () {
     *@* ) VER="${PKG##*@}"; PKG="${PKG%@*}";;
   esac
 
-  local KEY= VAL= BAD=
+  local NM='node_modules' KEY= VAL= BAD=
   for KEY in ORG PKG VER; do
     eval 'VAL="$'"$KEY"'"'
     BAD="${VAL//[0-9a-z_.-]/}"
@@ -95,7 +95,7 @@ function bundle_one_package () {
 
   bundle_one_package__cleanup_after_npm
 
-  VER="$(jq --raw-output .version <"node_modules/$SUB/package.json")"
+  VER="$(jq --raw-output .version <"$NM/$SUB/package.json")"
   case "$VER" in
     [0-9]*.[0-9]*.[0-9]* ) ;;
     * )
@@ -109,13 +109,13 @@ function bundle_one_package () {
   echo >&7
 
   [ -z "$ORG" ] || mkdir --parents -- "$OUT_DIR/@$ORG"
-  bundle_rm_trash node_modules/
+  bundle_rm_trash "$NM/"
 
   # Move main package into OUT_DIR.
   # If we had multiple variants, add a counter to the destination path.
   KEY="$OUT_DIR/$SUB"
   VAL=2 # suffix counter will only take effect starting with 2nd package.
-  local ORIG="node_modules/$SUB" DEST="$KEY"
+  local ORIG="$NM/$SUB" DEST="$KEY"
   while [ -d "$DEST" ]; do
     printf -v DEST -- '%s#%04u' "$KEY" "$VAL"
     (( VAL += 1 ))
@@ -123,9 +123,12 @@ function bundle_one_package () {
   mv --no-target-directory -- "$ORIG" "$DEST"
 
   # Move dependencies into the main package.
-  [ -z "$ORG" ] || rmdir -- "node_modules/@$ORG" 2>/dev/null || true
-  mv --target-directory="$DEST" -- node_modules
-  rmdir -- "$DEST/node_modules" 2>/dev/null || true
+  [ -z "$ORG" ] || rmdir -- "$NM/@$ORG" 2>/dev/null || true
+
+  # If the main package already has its own node_modules subdir,
+  # a direct move will fail. So instead we try to move each dep,
+  # if there are any.
+  bundle_one_package__mv_paths "$DEST" "$NM"/{@[a-z]*/,}
 
   # Now move the logs.
   DEST="tmp.logs/$ARTIFACT_NAME"
@@ -215,6 +218,34 @@ function bundle_configure_overrides () {
   VAL="$(npm pkg get overrides | tr -s '\n ' ' ')"
   VAL='The overrides field now says: `'"${VAL% }"'`'
   echo D: "$VAL"; echo D: "$VAL" >&7
+}
+
+
+function bundle_one_package__mv_paths () {
+  local DEST_BASE="${1%/}"; shift
+  local SRC_DIR= SRC_SUB= DEST_DIR=
+  while [ "$#" -ge 1 ]; do
+    SRC_DIR="${1%/}"; shift
+    [ -d "$SRC_DIR" ] || continue
+    for SRC_SUB in "$SRC_DIR"/{.,}[a-z]*/; do
+      SRC_SUB="${SRC_SUB%/}"
+      [ -d "$SRC_SUB" ] || continue
+      DEST_DIR="$DEST_BASE/$SRC_SUB"
+      DEST_DIR="${DEST_DIR%/*}"
+      echo D: $FUNCNAME: "$SRC_SUB -> $DEST_DIR/"
+      mkdir --parents -- "$DEST_DIR"
+      if [ -d "$DEST_DIR/${SRC_SUB##*/}" ]; then
+        local -p >&2
+        ghciu-vdo ls -l -- "$DEST_DIR/${SRC_SUB##*/}"
+      fi
+      mv --no-clobber --target-directory="$DEST_DIR" -- "$SRC_SUB"
+      [ -d "$SRC_SUB" ] || continue
+      echo E: "$SRC_SUB still exists and is not empty: $(
+        ls -A -- "$SRC_SUB" | tr -s '\n' ' ')" >&2
+      return 4
+    done
+    rmdir -- "$SRC_DIR"
+  done
 }
 
 
